@@ -16,20 +16,62 @@ namespace StopJTA
 {
     internal class Program
     {
+        public static bool active = false;
         static void Main(string[] args)
         {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.Title = "GTA leave";
             InputSimulator sim = new InputSimulator();
+            Console.WriteLine("Нажмите F8 для выхода из сессии.");
             while (true)
             {
                 if (sim.InputDeviceState.IsKeyDown(VirtualKeyCode.F8))
                 {
                     Process[] process = Process.GetProcessesByName("GTA5_Enhanced");
-                    ProcessSuspendHelper.SuspendProcess(process[0].Id);
-                    Thread.Sleep(9999);
-                    ProcessSuspendHelper.ResumeProcess(process[0].Id);
+                    if (!active)
+                    {
+                        if (process.Length > 0)
+                        {
+                            active = true;
+                            Stop(process);
+                            Thread.Sleep(200);
+                        }
+                        else
+                        {
+                            Console.Clear();
+                            Console.WriteLine("Процесс \"GTA5_Enhanced.exe\" не найден.");
+                            Thread.Sleep(300);
+                            Console.Clear();
+                            Console.WriteLine("Для выхода из сессии нажмите F8 .");
+                        }
+                    }
                 }
                 Thread.Sleep(20);
             }
+        }
+
+        public static async void Stop(Process[] process)
+        {
+            await Task.Run(() => 
+            {
+                ProcessSuspendHelper.SuspendProcess(process[0].Id);
+                
+                int timer = 10;
+                while (timer != 0)
+                {
+                    Console.Clear();
+                    Console.WriteLine($"Процесс \"GTA5_Enhanced.exe\" остановлен.\nОсталось {timer} секунд.");
+                    Thread.Sleep(999);
+                    timer--;
+                }
+                ProcessSuspendHelper.ResumeProcess(process[0].Id);
+                Console.Clear();
+                Console.WriteLine("Процесс \"GTA5_Enhanced.exe\" возобновлён.");
+                Thread.Sleep(1000);
+                Console.Clear();
+                Console.WriteLine("Нажмите F8 для выхода из сессии.");
+                active = false;
+            });
         }
     }
 
